@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>20/10</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family: "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      background: linear-gradient(180deg,#ffd9e6 0%,#ffd0e0 50%,#f9dbe6 100%);
+      display:flex;align-items:center;justify-content:center;padding:30px;color:#7a2b3b;
+    }
+
+    .card{
+      width:860px;max-width:95%;padding:36px;border-radius:18px;text-align:center;
+      box-shadow:0 8px 30px rgba(122,43,59,0.12);position:relative;background:transparent;
+      transition:transform .25s ease;
+      perspective:900px;
+    }
+    .title{
+      font-family: "Patrick Hand", "Times New Roman", serif;
+      font-size:40px;color:#fff;text-shadow:0 4px 12px rgba(0,0,0,.15);margin-bottom:22px;
+    }
+
+    /* --- vùng phong thư: nền trắng (paper-bg) + ảnh phong thư --- */
+    .envelope-wrap{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin:14px 0 22px;
+      position:relative;
+      height:360px;            /* giữ chiều cao cố định để dễ canh */
+      pointer-events:none;     /* tránh che hành vi click trên nút nếu cần */
+    }
+
+    /* --- CHỈNH: nền trắng KHÔNG XOAY, LUÔN CÂN ĐỐI giữa khung --- */
+    .paper-bg{
+      position:absolute;
+      left:50%;
+      top:50%;
+      width:520px;             /* lớn hơn phong thư để tạo khung */
+      height:320px;
+      background:#fff;
+      border-radius:12px;
+      transform:translate(-50%,-50%) rotate(0deg); /* <-- rotate = 0 (không xiên) */
+      z-index:1;
+      box-shadow: 0 30px 50px rgba(0,0,0,0.12);
+      transition: transform .6s, opacity .4s;
+      pointer-events:none;
+    }
+
+    /* envelope container để dễ kiểm soát vị trí ảnh (ở trước nền trắng) */
+    .envelope-container{
+      position:relative;
+      z-index:2;
+      width:420px; /* container để ảnh tự co dãn */
+      max-width:80%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:auto; /* allow cursor events on the img */
+    }
+
+    .envelope{
+      width:360px;             /* kích thước ảnh phong thư chính */
+      max-width:100%;
+      transform-origin:center center;
+      transition: transform .7s cubic-bezier(.2,.9,.2,1), opacity .5s;
+      filter: drop-shadow(0 20px 28px rgba(122,43,59,0.14));
+      cursor:pointer;
+      user-select:none;
+      display:block;
+    }
+
+    /* trạng thái mở/thay đổi (giữ nguyên hành vi animation từ trước) */
+    .envelope.opening{ transform: translateY(-20px) rotate(-2deg) scale(1.01); }
+    .envelope.opened{ transform: translateY(-170px) rotate(-6deg) scale(.88); opacity:0; }
+
+    /* Khi nâng nền trắng trong animation, vẫn giữ không xoay */
+    .paper-bg.lift{
+      transform:translate(-50%,-50%) rotate(0deg) translateY(-24px) scale(1.02);
+      opacity:0.96;
+    }
+
+    /* nút */
+    .buttons{margin-top:18px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+    .btn{
+      min-width:180px;padding:12px 18px;border-radius:10px;border:2px solid rgba(122,43,59,.45);
+      background:transparent;color:#7a2b3b;font-weight:700;letter-spacing:1px;cursor:pointer;
+      transition:transform .22s ease,background .22s ease,color .22s ease,box-shadow .22s ease;
+      position:relative;overflow:hidden;
+    }
+    .btn:hover{transform:translateY(-8px) scale(1.02);background:linear-gradient(90deg,rgba(250,108,128,.95),rgba(231,70,113,.95));color:#fff;border-color:rgba(231,70,113,.95);box-shadow:0 18px 30px rgba(231,70,113,.18)}
+    .btn.primary{border-color:rgba(231,70,113,.65)}
+    .btn.ghost{border-color:rgba(122,43,59,.45);background:rgba(255,255,255,.02)}
+
+    /* --- Modal / Paper letter --- */
+    .overlay{
+      position:fixed;inset:0;background:rgba(20,12,12,.72);display:flex;align-items:center;justify-content:center;
+      z-index:80;opacity:0;pointer-events:none;transition:opacity .28s ease;
+    }
+    .overlay.show{opacity:1;pointer-events:auto}
+    .modal{
+      width:760px;max-width:92%;border-radius:14px;padding:28px 30px;background:transparent;position:relative;
+      transform:translateY(22px) scale(.98);opacity:0;transition:all .36s cubic-bezier(.2,.9,.2,1);
+      display:flex;align-items:center;justify-content:center;
+    }
+    .overlay.show .modal{transform:none;opacity:1}
+    .paper{
+      width:100%;background:#ffeef0;border-radius:14px;padding:28px 34px;box-shadow:0 18px 40px rgba(0,0,0,.25);
+      border:6px dashed rgba(231,70,113,.23);position:relative;color:#3b1e20;
+    }
+    .paper::before{content:"";position:absolute;left:12px;bottom:12px;width:12px;height:12px;background:#ff6b85;border-radius:50%}
+    .paper::after{content:"";position:absolute;right:14px;top:14px;width:12px;height:12px;background:#ff6b85;border-radius:50%}
+    .paper h2{font-family:"Patrick Hand", serif;font-size:32px;text-align:center;margin-bottom:12px}
+    .paper p{font-size:16px;line-height:1.6;text-align:center;padding:0 18px;color:#2b1a1a}
+    .paper .cute{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;padding:0 8px}
+    .cute .cat{font-size:28px;opacity:.9}
+    .cute .smallheart{font-size:18px;color:#ff9aa2;opacity:.9}
+    .close-btn{position:fixed;right:22px;top:18px;width:36px;height:36px;border-radius:50%;background:transparent;border:0;color:#fff;font-size:22px;z-index:90;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:transform .18s}
+    .close-btn:hover{transform:scale(1.06)}
+    .decor-heart{position:absolute;bottom:-120px;left:50%;transform:translateX(-50%);width:220px;height:120px;opacity:.28;border-bottom:6px dashed rgba(143,44,61,.55);border-left:none;border-right:none;border-top:none;z-index:10;pointer-events:none}
+
+    /* responsive tweaks */
+    @media(max-width:780px){
+      .card{padding:20px}
+      .title{font-size:30px}
+      .envelope-wrap{height:300px}
+      .paper-bg{width:420px;height:260px}
+      .envelope{width:300px}
+    }
+    @media(max-width:420px){
+      .envelope-wrap{height:240px}
+      .paper-bg{width:320px;height:220px; transform:translate(-50%,-50%) rotate(0deg)}
+      .envelope{width:260px}
+      .paper h2{font-size:22px}
+      .paper p{font-size:14px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="page-title">
+    <h1 id="page-title" class="title">Bạn có một bức thư và một bông hoa !!!</h1>
+
+    <div class="envelope-wrap" aria-hidden="false">
+      <!-- nền trắng căn giữa (KHÔNG XIÊN) -->
+      <div class="paper-bg" id="paperBg"></div>
+
+      <!-- container giữ ảnh phong thư (đặt phía trước nền trắng) -->
+      <div class="envelope-container">
+        <img class="envelope" id="envelopeImg"
+             src="https://png.pngtree.com/png-clipart/20230313/original/pngtree-love-letter-valentines-day-png-image_8985328.png"
+             alt="Phong thư" />
+      </div>
+    </div>
+
+    <div class="buttons" role="group" aria-label="Chọn hành động">
+      <button class="btn primary" id="open-btn" title="Mở thư">ĐỌC THƯ</button>
+      <a href="qua.html">
+      <button class="btn ghost" id="claim-btn" title="Bấm để nhận quà">NGẮM HOA</button>
+      </a>
+    </div>
+
+  </div>
+
+  
+  <!-- Modal overlay / paper content -->
+  <div class="overlay" id="overlay" aria-hidden="true" role="dialog" aria-modal="true">
+    <button class="close-btn" id="closeBtn" aria-label="Đóng">✕</button>
+
+    <div class="modal" role="document" aria-labelledby="letter-title">
+      <div class="paper" id="paper">
+        <h2 id="letter-title">Gửi !</h2>
+        
+
+        <div class="cute" aria-hidden="true">
+          <div class="cat">🐈‍⬛</div>
+          <div class="smallheart">💗</div>
+          <div class="cat">🐾</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="decor-heart" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('open-btn');
+    const claimBtn = document.getElementById('claim-btn');
+    const overlay = document.getElementById('overlay');
+    const closeBtn = document.getElementById('closeBtn');
+    const envelope = document.getElementById('envelopeImg');
+    const paperBg = document.getElementById('paperBg');
+
+    // Khi click MỞ THƯ -> animate phong thư rồi hiển thị modal "tờ giấy"
+    openBtn.addEventListener('click', () => {
+      envelope.classList.add('opening');
+
+      setTimeout(() => {
+        envelope.classList.add('opened');
+        paperBg.classList.add('lift');
+      }, 250);
+
+      setTimeout(() => {
+        overlay.classList.add('show');
+        overlay.setAttribute('aria-hidden','false');
+      }, 520);
+    });
+
+    function closeModal() {
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+
+      paperBg.classList.remove('lift');
+
+      setTimeout(() => {
+        envelope.classList.remove('opened');
+        envelope.classList.remove('opening');
+      }, 300);
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay || e.target === document.querySelector('.decor-heart')) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal();
+    });
+
+    /* claimBtn.addEventListener('click', () => {
+       window.location.replace('qua.html');
+    }); */
+
+    /* Tùy chọn: căn lại kích thước paper-bg theo kích thước ảnh khi load để cân đối */
+    window.addEventListener('load', () => {
+      const envRect = envelope.getBoundingClientRect();
+      const bg = paperBg;
+      if (window.innerWidth > 420) {
+        // đặt bg to hơn envelope để luôn nhìn cân đối, nhưng vẫn không xoay
+        bg.style.width = Math.max(envRect.width * 1.3, 380) + 'px';
+        bg.style.height = Math.max(envRect.height * 0.9, 240) + 'px';
+      }
+    });
+  </script>
+</body>
+</html>
